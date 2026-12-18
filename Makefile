@@ -16,7 +16,7 @@ VERILOG := tools/verilog_export/target/release/hologram-verilog
         prove_ads_cft prove_page_curve prove_scrambler_unitary prove_ads_mesh \
         prove_ane_latency prove_verilog prove_tmr_seu prove_gate8 prove_hologram \
         prove_static_bounds prove_fault_injection prove_ccsds prove_provenance prove_traceability \
-        prove_demo prove_demo_hq update_receipts audit_bundle verify_audit prove_zero_alloc clean
+        prove_demo prove_demo_hq update_receipts audit_bundle verify_audit prove_zero_alloc prove_operational clean
 
 all: prove
 
@@ -33,6 +33,7 @@ build:
 	rustc --crate-type lib --emit=obj -C panic=abort -O tools/ccsds_core_nostd.rs -o build/ccsds_core_nostd.o
 	rustc -O -C panic=abort tests/inject_seu.rs -o build/inject_seu
 	rustc -O -C panic=abort tools/tmr_tb.rs -o build/tmr_tb
+	rustc -O --edition 2021 tools/operational_physics.rs -o build/operational_physics
 	rustc -O --edition 2021 demo/render_hq.rs -o build/render_hq
 	cd tools/ane_hologram && cargo build --release --offline
 	cd tools/verilog_export && cargo build --release --offline
@@ -123,6 +124,9 @@ prove_gate8: build
 prove_zero_alloc: build
 	bash tests/prove_zero_alloc.sh
 
+prove_operational: build
+	COYOTE="$(COYOTE)" bash tests/prove_operational.sh
+
 prove_demo: build
 	COYOTE="$(COYOTE)" bash tests/prove_demo.sh
 
@@ -142,13 +146,16 @@ prove_hologram: build
 	COYOTE="$(COYOTE)" bash tests/prove_hologram.sh
 
 prove: build demo demo_1080
+	COYOTE="$(COYOTE)" bash tests/prove_operational.sh
 	COYOTE="$(COYOTE)" bash tests/prove_hologram.sh
+	@echo "ALL HOLOGRAM-REV PROOFS PASS"
 
 flight-gates: prove tmr-verilog
 	COYOTE="$(COYOTE)" bash tests/prove_tmr_seu.sh
 	@echo "FLIGHT-GATES PASS"
 
 audit: build
+	bash tests/prove_operational.sh
 	bash tests/prove_static_bounds.sh
 	bash tests/prove_provenance.sh
 	bash tests/prove_traceability.sh

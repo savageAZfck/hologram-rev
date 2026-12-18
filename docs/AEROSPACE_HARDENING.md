@@ -27,6 +27,12 @@ make audit                 # receipts + provenance + traceability + SHA256SUMS a
 
 `tests/prove_hologram.sh` runs Gates 1-8 in order and fails closed on any missing assertion.
 
+## Operational physics validation
+
+`make prove_operational` runs `tools/operational_physics.rs` (pure Rust, no external crates) and `tests/prove_operational.sh`. It builds a 32-boundary-site, 8-layer Poincare-disk hyperbolic tensor-network graph with discrete Ollivier-Ricci curvature on one consistent hyperbolic shortest-path metric (mean 0.079015, min -0.450000, max 0.500000, 32.14% negative edges), solves exact Dinic max-flow/min-cut RT surfaces (area 342 at |A|=1, 2850 at |A|=10, horizon phase transition at |A|=11 with area 2970 and 6 horizon edges), and verifies the |A|=11..21 plateau as two equal boundary-to-horizon legs (21 edges, cost 1485, 3 horizon edges each) with complement symmetry and a no-horizon control (|A|=11 area 3014, no plateau). It computes the 32-qubit Clifford/stabilizer Page curve from `S(A)=rank_2(G_A)-|A|` (8 -> 16 -> 8 -> 0, turnover tick 16), and executes a synthesized Hayden-Preskill Clifford decoder recovering 8/8 secret bits from 24 radiation qubits. It cross-validates 13 fields against the `.cy` reversible kernels (`ads_cft.cy`, `page_curve.cy`, `scrambler_unitary.cy`, including `revcheck --tol 0` `max|Δ| 0.000000`).
+
+This is a discrete operational model, not a continuum general-relativity or semiclassical QFT-in-curved-spacetime simulation. The engine is the second Rust tool outside the 12-binary flight zero-heap gate (the demo renderer is the other).
+
 ## Deterministic static bounds and seed lock
 
 - Seed: `0x4E41534152455631` ("NASA REV1").
@@ -57,7 +63,7 @@ Icarus Verilog 12.0: `make iverilog` builds it offline from `third_party/iverilo
 - `tools/static_alloc.rs` provides a fixed 1024 MiB `.bss` arena. It implements `GlobalAlloc` and exports `malloc`/`calloc`/`realloc`/`free` (`free` is a no-op), so libc allocation references resolve to the fixed arena instead of a dynamic heap.
 - `tests/prove_zero_alloc.sh` checks all 12 flight host binaries: the 10 `rustc` tools plus `hologram-verilog` and `hologram-ane`. Each has 0 undefined `_malloc`/`_calloc`/`_realloc`/`_free` symbols and defines the static-arena symbols.
 - `build/ccsds_core_nostd.o` remains `#![no_std]` with 0 undefined heap symbols.
-- The demo renderer (`render_hq`) is a presentation tool and is excluded from the flight zero-heap gate.
+- The demo renderer (`render_hq`) is a presentation tool and `operational_physics` is a validation/analysis tool; both are excluded from the flight zero-heap gate, which covers the 12 flight host binaries and the no_std CCSDS core.
 
 ## Offline provenance and IV&V kit
 

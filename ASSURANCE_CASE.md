@@ -4,8 +4,8 @@ This assurance case maps every `.cy` kernel and verification artifact in `hologr
 
 ## 1. Scope and configuration
 
-- Software under assessment: exact-reversible AdS/CFT bulk reconstruction, Page-curve evaporation, Yao-garbled Hayden-Preskill decoding, and a two-shard boundary mesh.
-- Kernel sources: `src/ads_cft.cy`, `src/page_curve.cy`, `src/scrambler_unitary.cy`, `src/ads_mesh.cy` (generated from `tools/gen_hologram.rs`).
+- Software under assessment: exact-reversible AdS/CFT bulk reconstruction, Page-curve evaporation, Yao-garbled Hayden-Preskill decoding, a two-shard boundary mesh, and the operational discrete physics engine (`tools/operational_physics.rs`).
+- Kernel sources: `src/ads_cft.cy`, `src/page_curve.cy`, `src/scrambler_unitary.cy`, `src/ads_mesh.cy` (generated from `tools/gen_hologram.rs`). Operational engine: `tools/operational_physics.rs`, verified by `tests/prove_operational.sh`.
 - Configuration lock: deterministic seed `SEED=0x4E41534152455631`; all generated sources, fixtures, vectors, and VM wrappers are reproduced byte-for-byte by `make gen` and checked by `tests/prove_static_bounds.sh`.
 - Audit and provenance: `artifacts/audit/SHA256SUMS.txt`, `artifacts/provenance/manifest.sha256`, `artifacts/provenance/chain.tsv`, and `artifacts/provenance/root.sha256`.
 
@@ -36,6 +36,7 @@ This assurance case maps every `.cy` kernel and verification artifact in `hologr
 - `page_curve`: entropy rises 8 -> 16 at Page time 16, then falls 16 -> 8 -> 0, with `unitarity_preserved true` and `energy_delta 0`.
 - `ads_mesh`: 128 qubits in two shards, 16-lane seam `seam_state_max_delta 0`, SHA-256 mutual witness verified, single-bit tamper detected.
 - Evidence: `artifacts/logs/static_bounds.log` (`validation_cycles 100000`, `validation_energy_drift 0`, `symplectic_volume_drift 0`, `ryu_takayanagi_bounds_ok 1`), `artifacts/logs/page_curve_run.log`, `artifacts/logs/ads_mesh_run.log`, `artifacts/logs/ads_mesh_witness.log`.
+- Operational physics validation (`make prove_operational`): the discrete hyperbolic tensor-network graph (256 nodes, Poincare radius 3.0) gives exact Dinic RT min-cut areas `342` at `|A|=1`, `2850` at `|A|=10`, and a horizon phase transition at `|A|=11` (area `2970`, 6 horizon edges). Ollivier-Ricci curvature uses one consistent hyperbolic shortest-path metric for both transport cost and edge denominator (mean `0.079015`, min `-0.450000`, max `0.500000`, `32.14%` negative edges). The plateau is verified as two equal boundary-to-horizon legs (21 edges, cost `1485`, 3 horizon edges each), with complement symmetry, rotational invariance, and max-flow equals cut capacity on all intervals; forbidding horizon edges removes the plateau (`|A|=11` control area `3014`). The 32-qubit Clifford/stabilizer engine computes `S(A)=rank_2(G_A)-|A|` directly, giving `8 -> 16 -> 8 -> 0` with Page turnover at tick 16 from actual entanglement, and the synthesized Hayden-Preskill Clifford decoder recovers 8/8 secret bits from 24 radiation qubits. These 13 shared physical predictions/cross-checks match the `.cy` kernels (`artifacts/logs/operational_crosscheck.log`, `operational_physics.log`, `operational_physics.json`).
 
 ### 3.3 Uncertainty quantification (UQ)
 
@@ -72,11 +73,13 @@ This assurance case maps every `.cy` kernel and verification artifact in `hologr
 | 6 | Structural Verilog and three-plane parity | `artifacts/logs/prove_verilog.out` |
 | 7 | Radiation TMR and SEU scrub (Icarus Verilog 1000-upset simulation + gate-IR cross-check) | `artifacts/logs/gate7.log`, `artifacts/logs/iverilog_tmr.log`, `artifacts/logs/tmr_seu.log` |
 | 8 | CCSDS + zero-heap symbols + NASA-STD-7009A bundle | `artifacts/logs/gate8.log`, `artifacts/logs/zero_alloc.log`, `nasa_compliance.json` |
+| Operational | Hyperbolic tensor-graph RT min-cut + horizon transition, stabilizer Clifford Page curve, Hayden-Preskill Clifford decoder, `.cy` cross-validation | `artifacts/logs/operational_physics.log`, `artifacts/logs/operational_physics.json`, `artifacts/logs/operational_crosscheck.log` |
+
 
 ## 7. Certification and qualification boundary
 
 - This package is reproducible independent verification and validation (IV&V) evidence. It is not a NASA certification or flight qualification report. Formal NASA certification needs external program review, and radiation qualification needs accredited test facilities (TID and heavy-ion/proton SEE testing); the executable qualification path is in `docs/QUALIFICATION_PLAN.md`.
 - IV&V must re-run `make flight-gates` and `make audit` on the target host in an air-gapped facility. Icarus Verilog 12.0 builds offline from `third_party/iverilog-12_0-src.tar.gz` with `make iverilog`.
-- The demo renderer is a presentation tool and is not part of the flight build; it is the only Rust binary outside the zero-heap symbol gate.
-- No claim is made that these discrete exact-integer models replace continuum numerical relativity or physical radiation testing.
+- The demo renderer is a presentation tool and the operational physics engine (`tools/operational_physics.rs`) is a validation/analysis tool; both are outside the zero-heap symbol gate, which covers the 12 flight host binaries and the no_std CCSDS core.
+- No claim is made that these discrete exact-integer or discrete tensor-network/stabilizer models replace continuum numerical relativity, semiclassical QFT in curved spacetime, or physical radiation testing.
 - `ffmpeg` is used only for final MP4 encoding and decode checks; no Python or CoreML is used.

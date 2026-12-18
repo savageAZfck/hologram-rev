@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/lib.sh"
 echo "== Gate 8: CCSDS + NASA-STD-7009A Bundle =="
+bash tests/prove_operational.sh
 bash tests/prove_static_bounds.sh
 bash tests/prove_fault_injection.sh
 bash tests/prove_ccsds.sh

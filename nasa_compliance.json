@@ -86,7 +86,39 @@
       "symplectic_volume_drift": 0,
       "page_time": 16,
       "page_entropy_peak": 16,
-      "seam_state_max_delta": 0
+      "seam_state_max_delta": 0,
+      "operational_physics": {
+        "tool": "tools/operational_physics.rs",
+        "rt_graph": "Poincare-disk hyperbolic tensor-network graph: 32 boundary sites, 8 radial-angular layers, 256 nodes, 928 edges (896 cuttable)",
+        "rt_mincut_solver": "Dinic exact max-flow/min-cut (maxflow equals cut capacity on all 31 intervals)",
+        "rt_curvature_metric": "hyperbolic_edge_length_x100_shortest_path for W1 transport costs and edge denominator",
+        "rt_ollivier_ricci_mean": 0.079015,
+        "rt_ollivier_ricci_min": -0.45,
+        "rt_ollivier_ricci_max": 0.5,
+        "rt_ollivier_ricci_negative_fraction": 0.321429,
+        "rt_horizon_transition_verified": true,
+        "rt_horizon_plateau_two_leg_symmetric": true,
+        "rt_horizon_transition_legs": 2,
+        "rt_horizon_transition_leg_edges": 21,
+        "rt_horizon_transition_leg_cost": 1485,
+        "rt_horizon_transition_leg_horizon_edges": 3,
+        "rt_control_no_horizon_k11_area": 3014,
+        "rt_control_no_horizon_plateau_absent": true,
+        "rt_phase_transition_interval": 11,
+        "rt_phase_transition_area_before": 2850,
+        "rt_phase_transition_area_after": 2970,
+        "rt_phase_transition_horizon_edges_after": 6,
+        "clifford_qubits": 32,
+        "clifford_entropy_formula": "rank_2(G_A)-|A|",
+        "clifford_page_turnover_tick": 16,
+        "clifford_page_entropy_peak": 16,
+        "clifford_entropies_tick_8_16_24_32": [8, 16, 8, 0],
+        "hayden_preskill_secret_qubits": 8,
+        "hayden_preskill_radiation_qubits": 24,
+        "hayden_preskill_decoder": "synthesized Clifford gate decoder (437 gates)",
+        "hayden_preskill_recovered_bits": 8,
+        "cy_crosschecks": 13
+      }
     },
     "uncertainty_quantification": {
       "epistemic_error_floor": "0.000e0",
@@ -156,7 +188,7 @@
   "limitations": [
     "This repository is reproducible independent verification and assurance evidence, not a NASA certification or flight qualification report; formal NASA certification and physical radiation (TID/SEE) qualification require external program review and accredited test facilities (see docs/QUALIFICATION_PLAN.md).",
     "Gate 7 runs Icarus Verilog 12.0 built offline from vendored source; the 1000-upset campaign forces single internal replica wires in the emitted structural TMR netlist and checks majority-voter outputs each trial, while the gate-IR campaign additionally exercises ads_mesh MBU tamper rollback.",
-    "The zero-heap symbol gate covers all 12 flight host binaries (10 rustc tools, hologram-verilog, hologram-ane) with a fixed static .bss arena and zero undefined malloc/calloc/realloc/free symbols, plus the no_std CCSDS core object; the demo renderer is a presentation tool outside the flight build.",
-    "Ryu-Takayanagi and Page-curve models are discrete exact-integer verification models, not numerical general-relativity simulations."
+    "The zero-heap symbol gate covers all 12 flight host binaries (10 rustc tools, hologram-verilog, hologram-ane) with a fixed static .bss arena and zero undefined malloc/calloc/realloc/free symbols, plus the no_std CCSDS core object; the demo renderer and operational physics validation engine are outside the flight build.",
+    "The .cy Ryu-Takayanagi and Page-curve kernels are discrete exact-integer verification models, and the operational physics engine is a discrete hyperbolic tensor-network/stabilizer calculation; neither is a continuum numerical general-relativity or semiclassical curved-spacetime QFT simulation."
   ]
 }

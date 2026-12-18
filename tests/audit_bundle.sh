@@ -8,7 +8,7 @@ cp README.md Makefile requirements.tsv nasa_compliance.json ASSURANCE_CASE.md "$
 cp docs/*.md "$AUD/docs/" 2>/dev/null || true
 cp src/*.cy "$AUD/src/" 2>/dev/null || true
 cp tests/*.sh tests/inject_seu.rs "$AUD/tests/" 2>/dev/null || true
-cp tools/gen_hologram.rs tools/hologram_witness.rs tools/static_bounds.rs tools/fault_gate.rs tools/provenance.rs tools/trace_gate.rs tools/json_check.rs tools/sha256.rs tools/ccsds_core.rs tools/ccsds_core_nostd.rs tools/ccsds_frame.rs tools/static_alloc.rs tools/tmr_tb.rs tools/build_iverilog.sh "$AUD/tools/" 2>/dev/null || true
+cp tools/gen_hologram.rs tools/hologram_witness.rs tools/static_bounds.rs tools/fault_gate.rs tools/provenance.rs tools/trace_gate.rs tools/json_check.rs tools/sha256.rs tools/ccsds_core.rs tools/ccsds_core_nostd.rs tools/ccsds_frame.rs tools/static_alloc.rs tools/tmr_tb.rs tools/build_iverilog.sh tools/operational_physics.rs "$AUD/tools/" 2>/dev/null || true
 cp -R third_party "$AUD/third_party" 2>/dev/null || true
 mkdir -p "$AUD/.cargo" "$AUD/tools/ane_hologram" "$AUD/tools/verilog_export"
 cp .cargo/config.toml "$AUD/.cargo/" 2>/dev/null || true
@@ -26,7 +26,7 @@ cp artifacts/ccsds/*.pkt "$AUD/artifacts/ccsds/" 2>/dev/null || true
 cat > "$AUD/README.txt" <<'EOF'
 hologram-rev audit bundle
 Offline verification: cd artifacts/audit && shasum -a 256 -c SHA256SUMS.txt
-Contents: README.md, Makefile, ASSURANCE_CASE.md, nasa_compliance.json, requirements.tsv, docs (including QUALIFICATION_PLAN.md and TRACEABILITY.md), src/*.cy, tests, tools (generator, witness, static bounds, fault gate, CCSDS, provenance, traceability, JSON check, SHA-256, static arena, tmr_tb, offline iverilog builder), third_party/iverilog-12_0-src.tar.gz, vendored Cargo crates, proof logs, ANE logs, CCSDS packets, energy certificates, SEU report, receipts.
+Contents: README.md, Makefile, ASSURANCE_CASE.md, nasa_compliance.json, requirements.tsv, docs (including QUALIFICATION_PLAN.md and TRACEABILITY.md), src/*.cy, tests, tools (generator, witness, static bounds, fault gate, CCSDS, provenance, traceability, JSON check, SHA-256, static arena, tmr_tb, offline iverilog builder, operational physics), third_party/iverilog-12_0-src.tar.gz, vendored Cargo crates, proof logs, ANE logs, CCSDS packets, energy certificates, SEU report, operational physics JSON/log, receipts.
 The packet core is no_std with zero heap symbols; all 12 flight host binaries use the fixed static .bss arena and have zero undefined allocator symbols. Gate 7 runs Icarus Verilog 12.0 built offline from third_party source. No Python and no CoreML are used. ffmpeg is used only for final MP4 encoding and decode checks.
 EOF
 (
