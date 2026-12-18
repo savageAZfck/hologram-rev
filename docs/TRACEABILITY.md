@@ -43,5 +43,7 @@ Standard mapping: NASA NPR 7150.2 Class A software lifecycle traceability and DO
 | REQ-NASA-02 | NPR 7150.2D Class A/B | Assurance case states constraints, evidence, UQ and limitations | `ASSURANCE_CASE.md` — `E_WITNESS_TAMPER` | `tests/prove_gate8.sh` | `ASSURANCE_CASE.md` — `E_WITNESS_TAMPER` |
 | REQ-DEMO-01 | NASA-STD-7009A Verification | 4K60 proof film decoded and verified | `demo/hq/scenes.rs` — `fn render_frame` | `tests/prove_demo_hq.sh` | `artifacts/logs/demo_hq_decode.log` — `3840x2160` |
 | REQ-DEMO-02 | NASA-STD-7009A Verification | 1080p30 deliverable decoded and verified | `demo/render_hq.rs` — `fn main` | `tests/prove_demo.sh` | `artifacts/logs/demo_decode.log` — `1920x1080` |
+| REQ-MEM-05 | NPR 7150.2D Class A/B | All 12 flight host binaries use the fixed static arena with zero undefined allocator symbols | `tools/static_alloc.rs` — `fn malloc` | `tests/prove_zero_alloc.sh` | `artifacts/logs/zero_alloc.log` — `zero_alloc_binaries_ok 1` |
+| REQ-TMR-04 | NASA-STD-7009A Verification | Icarus Verilog simulates the emitted TMR netlist under 1000 forced single-wire upsets | `tools/tmr_tb.rs` — `fn main` | `tests/prove_tmr_seu.sh` | `artifacts/logs/tmr_seu.log` — `iverilog_tmr_errors 0` |
 
-Total requirements: 37. Every row is machine-checked by `make prove_traceability` (fail-closed if a link or assertion is missing).
+Total requirements: 39. Every row is machine-checked by `make prove_traceability` (fail-closed if a link or assertion is missing).

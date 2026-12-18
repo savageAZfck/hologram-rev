@@ -13,7 +13,7 @@ This assurance case maps every `.cy` kernel and verification artifact in `hologr
 
 | Requirement | Implementation | Evidence |
 | --- | --- | --- |
-| Zero dynamic heap allocation | All Coyote kernels use fixed lanes and static fields. Static analyzer scans generated sources for `malloc`/`calloc`/`realloc`/`free`/`Vec`/`Box` tokens. The CCSDS parser core is `#![no_std]` and its object has zero undefined heap symbols. | `artifacts/logs/static_bounds.log`: `dynamic_alloc 0`, `fixed_memory_ok 1`; `artifacts/logs/ccsds_verify.log`: `zero_alloc_symbols 0`; `nm -u build/ccsds_core_nostd.o` is empty for malloc/free. |
+| Zero dynamic heap allocation | All Coyote kernels use fixed lanes and static fields. Static analyzer scans generated sources for `malloc`/`calloc`/`realloc`/`free`/`Vec`/`Box` tokens. All 12 flight host binaries (10 rustc tools, `hologram-verilog`, `hologram-ane`) use `tools/static_alloc.rs`: a fixed 1024 MiB static `.bss` arena that also defines `malloc`/`calloc`/`realloc`/`free` (free is a no-op). The CCSDS parser core is `#![no_std]`. | `artifacts/logs/static_bounds.log`: `dynamic_alloc 0`, `fixed_memory_ok 1`; `artifacts/logs/zero_alloc.log`: `zero_alloc_binaries 12`, `zero_alloc_heap_undefined_total 0`, `zero_alloc_binaries_ok 1`; `artifacts/logs/ccsds_verify.log`: `zero_alloc_symbols 0`. |
 | Bounded loop counts, T = 64 hard static upper bound | Every kernel loop is statically bounded; `tools/static_bounds.rs` parses each loop and rejects bounds above 64. Observed maximum is 32. | `artifacts/logs/static_bounds.log`: `t_static_bound 64`, `max_loop_bound 32`, `bounded_loops_ok 1`, `unbounded_loops 0`. |
 | 100% MC/DC-equivalent branch coverage across reversible paths | All seven reversible functions are straight-line, branchless rotation-pair networks (`rev_fn_branches 0`, `rev_fn_loops 0`). A branchless reversible path has no data-dependent branch outcomes to miss, which is the MC/DC-equivalent condition. Host-side invariant reporting is covered by deterministic fixtures and both forward and `uncall` paths. | `artifacts/logs/static_bounds.log`: `branchless_rev_fns 1`, `branch_coverage_mcdc_equivalent 100`; `artifacts/logs/*_revcheck.log`: `max|Δ| 0.000000`; three-plane parity in `artifacts/logs/prove_verilog.out`. |
 | Configuration management and traceability | Bidirectional matrix in `docs/TRACEABILITY.md` from `requirements.tsv`; each row is checked by `tools/trace_gate.rs` against design symbol, proof script, evidence file, and assertion. | `artifacts/logs/trace_gate.log`: `trace_unlinked 0`; `make prove_traceability`. |
@@ -49,8 +49,9 @@ This assurance case maps every `.cy` kernel and verification artifact in `hologr
 
 - `tools/verilog_export` `emit ... --tmr` emits triplicate structural logic cones (`r0_g*`, `r1_g*`, `r2_g*`), per-output majority voters, `scrub_*` disagreement flags, and `tmr_scrub_flag`. No behavioral constructs are emitted.
 - TMR targets for `scrambler_unitary.cy` (`cft_scramble`, `hp_decode`) and `ads_mesh.cy` (`shard_a_step`, `shard_b_step`) are emitted to `artifacts/verilog/*_tmr.v`.
-- SEU campaign: `tests/inject_seu.rs` flips random state bits mid-flight in the structural gate-IR simulation of the TMR netlist. Results: 1000/1000 single-lane upsets corrected, 0 extra clock cycles, 0 SDC. MBU campaign: 64/64 multi-bit upsets on `ads_mesh` detected with `E_WITNESS_TAMPER`, 64/64 exact rollback restorations.
-- Honest limitation: `iverilog` was not installed on this build host, so the 1000-upset campaign ran with the pure-Rust structural TMR simulator over the same gate IR. The TMR Verilog is emitted for simulation with iverilog/Vivado/rad-hard FPGA toolchains.
+- Real simulator campaign: Icarus Verilog 12.0 is built offline from the vendored source tarball `third_party/iverilog-12_0-src.tar.gz` (`make iverilog`). `tools/tmr_tb.rs` generates a Verilog testbench for the emitted `rev_kernel_tmr` netlist: it checks the clean baseline against the gate-IR golden output, then injects 1000 random single-lane upsets with Verilog `force` on replica wires (`r0_g*`/`r1_g*`/`r2_g*`) and checks all 64-bit majority-voted outputs after each fault. Measured: `IVERILOG_TMR upsets=1000 errors=0 scrub_flags=301 baseline_ok=1`; 0 SDC, 0 extra cycles.
+- Gate-IR cross-check: `tests/inject_seu.rs` runs the same 1000-upset campaign and reports 1000/1000 corrected, 0 extra cycles, 0 SDC. MBU campaign: 64/64 multi-bit upsets on `ads_mesh` raise `E_WITNESS_TAMPER`, with 64/64 exact checkpoint rollback restorations.
+- Evidence: `artifacts/logs/iverilog_tmr.log`, `artifacts/logs/iverilog_tmr_compile.log`, `artifacts/logs/tmr_tb_gen.log`, `artifacts/logs/tmr_seu.log`, `artifacts/seu_scrub.json`.
 
 ## 5. CCSDS Space Packet and flight bus framing
 
@@ -69,11 +70,13 @@ This assurance case maps every `.cy` kernel and verification artifact in `hologr
 | 4 | `ads_mesh` seam, SHA-256 witness, tamper | `artifacts/logs/ads_mesh_run.log`, `artifacts/logs/ads_mesh_witness.log` |
 | 5 | ANE single-tick and 10k tail latency | `artifacts/ane/scrambler_unitary_base_latency.log` |
 | 6 | Structural Verilog and three-plane parity | `artifacts/logs/prove_verilog.out` |
-| 7 | Radiation TMR and SEU scrub | `artifacts/logs/gate7.log`, `artifacts/logs/tmr_seu.log` |
-| 8 | CCSDS + NASA-STD-7009A bundle | `artifacts/logs/gate8.log`, `nasa_compliance.json` |
+| 7 | Radiation TMR and SEU scrub (Icarus Verilog 1000-upset simulation + gate-IR cross-check) | `artifacts/logs/gate7.log`, `artifacts/logs/iverilog_tmr.log`, `artifacts/logs/tmr_seu.log` |
+| 8 | CCSDS + zero-heap symbols + NASA-STD-7009A bundle | `artifacts/logs/gate8.log`, `artifacts/logs/zero_alloc.log`, `nasa_compliance.json` |
 
-## 7. Limitations and independence
+## 7. Certification and qualification boundary
 
-- This is a self-contained verification package; independent IV&V must re-run `make flight-gates` and `make audit` on the target host in an air-gapped facility.
-- No claim is made that these discrete exact-integer models replace continuum numerical relativity or hardware radiation testing.
+- This package is reproducible independent verification and validation (IV&V) evidence. It is not a NASA certification or flight qualification report. Formal NASA certification needs external program review, and radiation qualification needs accredited test facilities (TID and heavy-ion/proton SEE testing); the executable qualification path is in `docs/QUALIFICATION_PLAN.md`.
+- IV&V must re-run `make flight-gates` and `make audit` on the target host in an air-gapped facility. Icarus Verilog 12.0 builds offline from `third_party/iverilog-12_0-src.tar.gz` with `make iverilog`.
+- The demo renderer is a presentation tool and is not part of the flight build; it is the only Rust binary outside the zero-heap symbol gate.
+- No claim is made that these discrete exact-integer models replace continuum numerical relativity or physical radiation testing.
 - `ffmpeg` is used only for final MP4 encoding and decode checks; no Python or CoreML is used.

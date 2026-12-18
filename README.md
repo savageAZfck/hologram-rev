@@ -21,10 +21,11 @@ Flight-grade additions:
 
 ```sh
 make build                  # pure-Rust tools + ANE/Verilog helpers
+make iverilog               # offline build of Icarus Verilog 12.0 from vendored source
 make gen                    # regenerate src/*.cy, fixtures, vectors, VM wrappers
 make prove                  # 8-gate harness + receipts + traceability + audit + provenance
 make tmr-verilog            # emit TMR RTL for scrambler_unitary.cy and ads_mesh.cy
-make flight-gates           # prove + tmr-verilog + Gate 7/8
+make flight-gates           # prove + tmr-verilog + iverilog Gate 7 + Gate 8
 make audit                  # receipts + provenance + traceability + SHA256SUMS audit
 ```
 
@@ -42,8 +43,8 @@ Individual targets: `prove_ads_cft`, `prove_page_curve`, `prove_scrambler_unitar
 | 4 | `ads_mesh`: 128 qubits, 16-lane seam delta 0, SHA-256 mutual witness, tamper detected |
 | 5 | ANE single-tick and 10,000-tick tail latency |
 | 6 | structural Verilog (1 assign per gate, 0 behavioral) and three-plane parity |
-| 7 | TMR RTL + 1000 SEU campaign + MBU `E_WITNESS_TAMPER` + `uncall` rollback |
-| 8 | CCSDS framing + zero-alloc symbols + static bounds/MC/DC + traceability + SHA256SUMS + NASA-STD-7009A bundle |
+| 7 | TMR RTL + Icarus Verilog 12.0 1000-upset simulation + gate-IR cross-check + MBU `E_WITNESS_TAMPER` + `uncall` rollback |
+| 8 | CCSDS framing + zero-alloc symbols on 12 flight host binaries and no_std core + static bounds/MC/DC + traceability + SHA256SUMS + NASA-STD-7009A bundle |
 
 ## Receipts
 
@@ -54,10 +55,10 @@ Individual targets: `prove_ads_cft`, `prove_page_curve`, `prove_scrambler_unitar
 | --- | --- |
 | `ads_cft` bulk_reconstruct / ryu_takayanagi | 132108 gates, 32 lanes, RT area 24, energy delta 0, rewind max delta 0 |
 | `page_curve` evaporate_step | 132108 gates, 16 radiation + 8 horizon cells, Page time 16, entropy 8->16->8->0, energy delta 0 |
-| `scrambler_unitary` cft_scramble / hp_decode | 127463 gates, enc_rev 2 fns 0 wrong-key collisions, ANE single tick 43.709 us, p99 129.583 us (p50 83.000 us), zero garbage / 0.000e0 J |
+| `scrambler_unitary` cft_scramble / hp_decode | 127463 gates, enc_rev 2 fns 0 wrong-key collisions, ANE single tick 43.167 us, p99 129.125 us (p50 84.209 us), zero garbage / 0.000e0 J |
 | `ads_mesh` shard_a_step / shard_b_step | 301376 / 301376 gates, 128 qubits, seam delta 0, SHA-256 mutual witness, tamper detected 1 |
-| Static bounds & MC/DC-equivalent | 224 fixed lanes / 1792 VM bytes, max loop bound 32 <= T=64, branchless rev fns, dynamic_alloc 0 |
-| TMR / SEU campaign | 3x replicated cones, 1000/1000 single-lane SEUs corrected in 0 extra cycles, 64/64 MBUs flagged E_WITNESS_TAMPER, SDC 0 |
+| Static bounds & MC/DC-equivalent | 224 fixed lanes / 1792 VM bytes, max loop bound 32 <= T=64, branchless rev fns, dynamic_alloc 0, 12/12 flight host binaries zero undefined allocator symbols |
+| TMR / SEU campaign | 3x replicated cones, 1000/1000 single-lane SEUs corrected in gate-IR and Icarus Verilog 12.0 (0 extra cycles, 0 SDC), 64/64 MBUs flagged E_WITNESS_TAMPER, SDC 0 |
 | CCSDS 133.0-B-2 | 17 packets, 6-byte primary header + 6-byte CUC timecode, 17/17 CRC-16-CCITT, zero-copy parser, 0 heap symbols in no_std core |
 | Offline provenance | SHA-256 manifest + hash chain + tamper detector verified offline (files/root in artifacts/logs/provenance.log) |
 | 4K60 showcase film | `demo/hologram_rev_showcase_4k60.mp4`, 14519964 bytes, 3840x2160 60 fps 30 s AAC stereo |
@@ -73,8 +74,8 @@ Individual targets: `prove_ads_cft`, `prove_page_curve`, `prove_scrambler_unitar
 
 - The `.cy` kernels are exact-integer linear reversible maps over fixed fields. `coyote-apple check`, `revcheck --tol 0` (`max|Δ| 0.000000`), `rev_emit` (`garbage_bits_max 0`, `landauer_floor_joules 0.0`), and three-plane parity are verified for the functions and fixtures named in proof logs.
 - The Page curve and Ryu-Takayanagi quantities are discrete exact-integer verification models, not continuum general-relativity simulations.
-- `ASSURANCE_CASE.md` and `nasa_compliance.json` map evidence to NASA-STD-7009A and NPR 7150.2D objectives; they are not a NASA certification or flight qualification.
-- `iverilog` was not installed on the build host, so Gate 7's 1000-upset TMR campaign ran with the pure-Rust structural gate-IR simulator; TMR structural Verilog is emitted for downstream iverilog/Vivado/rad-hard FPGA flows.
-- The zero-heap symbol gate applies to the `#![no_std]` CCSDS core object (`nm -u` has no malloc/calloc/realloc/free). Rust `std` host CLIs still link the standard runtime allocator for file/process I/O; `.cy` kernels use fixed-size fields.
+- `ASSURANCE_CASE.md` and `nasa_compliance.json` map evidence to NASA-STD-7009A and NPR 7150.2D objectives. They are reproducible IV&V evidence, not a NASA certification or flight qualification report; `docs/QUALIFICATION_PLAN.md` states the external certification, place-and-route, and radiation test steps.
+- Gate 7 runs Icarus Verilog 12.0 built offline from `third_party/iverilog-12_0-src.tar.gz` (`make iverilog`) on the emitted structural TMR netlist: 1000 forced single-wire upsets give `errors=0`, `baseline_ok=1`, `scrub_flags=301`, 0 SDC, 0 extra cycles. `tests/inject_seu.rs` runs the gate-IR cross-check and also verifies MBU tamper rollback.
+- All 12 flight host binaries (10 `rustc` tools, `hologram-verilog`, `hologram-ane`) use a fixed 1024 MiB static `.bss` arena (`tools/static_alloc.rs`) with defined `malloc`/`calloc`/`realloc`/`free` and zero undefined allocator symbols. The `#![no_std]` CCSDS core object also has zero heap symbols. The demo renderer is outside the flight build.
 - ANE latency is measured on this Mac's bare `HWX`/`e5rt` path with wired `IOSurface` buffers (`external_model_runtime 0`); single-tick < 50 us is measured, the 10,000-tick bench uses wider tail gates.
 - No Python, CoreML, or external scientific library is used in kernels, proofs, generator, witnesses, Verilog/TMR, CCSDS, provenance, or renderer. `ffmpeg` is used only for final MP4 encoding and decode checks.

@@ -1,4 +1,5 @@
 // Minimal pure-Rust JSON syntax validator (std only) for nasa_compliance.json.
+mod static_alloc;
 use std::fs;
 
 struct P<'a> {

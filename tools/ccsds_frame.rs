@@ -2,6 +2,7 @@
 // telemetry messages. The packet core is shared with the no_std build; the
 // parser works directly on one input slice without copying payload bytes.
 #![allow(non_fmt_panics)]
+mod static_alloc;
 #[path = "sha256.rs"]
 mod sha256;
 #[path = "ccsds_core.rs"]

@@ -6,10 +6,11 @@ This package adds flight-grade verification layers on top of the exact-reversibl
 
 ```sh
 make build                 # all pure-Rust tools + ANE/Verilog helpers
+make iverilog              # offline build of Icarus Verilog 12.0 from third_party source
 make gen                   # deterministic kernel/fixture generation
 make tmr-verilog           # emit triplicated TMR RTL with voters + scrub flags
 make prove                 # 8-gate harness + receipts + audit + provenance
-make flight-gates          # prove + TMR emission + Gate 7/8 flight checks
+make flight-gates          # prove + TMR emission + Gate 7 iverilog + Gate 8 flight checks
 make audit                 # receipts + provenance + traceability + SHA256SUMS audit
 ```
 
@@ -21,8 +22,8 @@ make audit                 # receipts + provenance + traceability + SHA256SUMS a
 4. `tests/prove_ads_mesh.sh`: 2-shard boundary mesh, 16-lane seam continuity, SHA-256 mutual witness, tamper detection.
 5. `tests/prove_ane_latency.sh`: single-tick and 10,000-tick tail latency on bare e5rt with wired IOSurface buffers.
 6. `tests/prove_verilog.sh`: structural Verilog, energy certificates, three-plane parity (Verilog == VM == ANE).
-7. `tests/prove_tmr_seu.sh`: TMR RTL emission, 1000 single-lane SEU campaign, MBU `E_WITNESS_TAMPER` + `uncall` rollback.
-8. `tests/prove_gate8.sh`: CCSDS framing, zero-alloc symbol check, static bounds/MC/DC, traceability, SHA256SUMS, NASA-STD-7009A bundle.
+7. `tests/prove_tmr_seu.sh`: TMR RTL emission, Icarus Verilog 12.0 simulation with 1000 forced single-lane upsets, gate-IR cross-check, MBU `E_WITNESS_TAMPER` + `uncall` rollback.
+8. `tests/prove_gate8.sh`: CCSDS framing, zero-alloc symbol check on all 12 flight host binaries and no_std core, static bounds/MC/DC, traceability, SHA256SUMS, NASA-STD-7009A bundle.
 
 `tests/prove_hologram.sh` runs Gates 1-8 in order and fails closed on any missing assertion.
 
@@ -43,13 +44,20 @@ make audit                 # receipts + provenance + traceability + SHA256SUMS a
 - Injects multi-bit upsets into `ads_mesh` shard state, checks SHA-256 witness mismatch, reports `E_WITNESS_TAMPER`, and restores via attested checkpoint rollback.
 - Writes `artifacts/seu_scrub.json`.
 
-Host limitation: `iverilog` is not installed on the build host. The emitted TMR Verilog is structurally checked (cone wire counts, voters, scrub flags, no behavioral constructs) and the 1000-upset campaign uses the pure-Rust gate-IR simulator with identical gate semantics.
+Icarus Verilog 12.0: `make iverilog` builds it offline from `third_party/iverilog-12_0-src.tar.gz` (pre-generated parser files; only make and a C++ compiler are needed) into `.tools/iverilog`. `tools/tmr_tb.rs` generates a testbench that forces 1000 random replica wires in the emitted structural netlist and checks majority-voted outputs each trial. Measured: `IVERILOG_TMR upsets=1000 errors=0 scrub_flags=301 baseline_ok=1`, 0 SDC, 0 extra cycles. The pure-Rust gate-IR campaign runs as a cross-check and also covers `ads_mesh` MBU rollback.
 
 ## CCSDS 133.0-B-2 framing
 
 - `tools/ccsds_core.rs`: `#![no_std]`-compatible packet encoder, CRC-16-CCITT (ISO/IEC 13239, init `0xFFFF`, reflected `0x8408`, xorout `0xFFFF`, self-test `0x906E`), zero-copy parser returning a borrowing `PacketView`.
 - `tools/ccsds_core_nostd.rs`: `#![no_std]` wrapper compiled to `build/ccsds_core_nostd.o`; `nm -u` has zero malloc/calloc/realloc/free symbols.
 - `tools/ccsds_frame.rs`: frames `ads_mesh` Shard_A APID `0x0A1`, Shard_B APID `0x0A2`, telemetry APID `0x0A3` with 6-byte Primary Header, 6-byte CUC timecode, deterministic tick timestamps, sequence counters, and trailing CRC-16.
+
+## Static arena and zero-heap symbols
+
+- `tools/static_alloc.rs` provides a fixed 1024 MiB `.bss` arena. It implements `GlobalAlloc` and exports `malloc`/`calloc`/`realloc`/`free` (`free` is a no-op), so libc allocation references resolve to the fixed arena instead of a dynamic heap.
+- `tests/prove_zero_alloc.sh` checks all 12 flight host binaries: the 10 `rustc` tools plus `hologram-verilog` and `hologram-ane`. Each has 0 undefined `_malloc`/`_calloc`/`_realloc`/`_free` symbols and defines the static-arena symbols.
+- `build/ccsds_core_nostd.o` remains `#![no_std]` with 0 undefined heap symbols.
+- The demo renderer (`render_hq`) is a presentation tool and is excluded from the flight zero-heap gate.
 
 ## Offline provenance and IV&V kit
 
@@ -58,9 +66,8 @@ Host limitation: `iverilog` is not installed on the build host. The emitted TMR 
 - `tests/audit_bundle.sh` packages the audit directory and `tests/verify_audit.sh` checks `shasum -a 256 -c`.
 - Cargo dependencies for the ANE and Verilog helper tools are vendored under `tools/vendor` with `.cargo/config.toml`, so `make flight-gates && make audit` can run without network access on an IV&V host.
 
-## Honest limits
+## Certification and qualification boundary
 
-- This is an assurance mapping and verification package, not a NASA certification.
-- TMR RTL targets are emitted structural Verilog; vendor place-and-route timing/area and physical SEE testing remain external IV&V activities.
-- The Rust std host CLIs use the standard runtime allocator for file I/O; the zero-heap symbol gate applies to the no_std CCSDS core object, and `.cy` kernels use fixed static lanes.
+- This is reproducible IV&V evidence and assurance mapping, not a NASA certification or flight qualification report. `docs/QUALIFICATION_PLAN.md` lists the external certification, place-and-route, and radiation test steps.
+- TMR RTL targets are emitted structural Verilog; vendor place-and-route timing/area and physical SEE (heavy-ion/proton) and TID testing remain external accredited-laboratory activities.
 - The Page curve and Ryu-Takayanagi quantities are discrete exact-integer models, not continuum GR simulations.

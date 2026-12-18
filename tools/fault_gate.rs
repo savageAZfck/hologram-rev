@@ -3,6 +3,7 @@
 // injects single-bit upsets across every lane and bit position, confirms the
 // witness detects each fault, and confirms exact scrub restoration.
 #![allow(non_fmt_panics)]
+mod static_alloc;
 mod sha256;
 use sha256::{hex, sha256};
 

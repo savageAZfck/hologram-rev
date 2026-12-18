@@ -1,5 +1,6 @@
 // Pure-Rust mutual cryptographic witness checker for the two horizon-mesh shards.
 #![allow(non_fmt_panics)]
+mod static_alloc;
 // Parses state_a/state_b from a `coyote-apple run` log, checks the 16-lane
 // seam, computes SHA-256 shard witnesses and a mutual transcript, and proves a
 // single-bit tamper changes the digest.

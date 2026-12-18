@@ -59,10 +59,51 @@ assert_line "$log" "result ok"
 grep -Fq '"silent_data_corruptions": 0' "$ART/seu_scrub.json" || fail "seu_scrub.json SDC != 0"
 grep -Fq '"seu_corrected": 1000' "$ART/seu_scrub.json" || fail "seu_scrub.json corrected != 1000"
 grep -Fq '"upsets": 1000' "$ART/seu_scrub.json" || fail "seu_scrub.json upsets != 1000"
-if command -v iverilog >/dev/null 2>&1; then
-  echo "IVERILOG $(command -v iverilog) available; structural TMR Verilog emitted for downstream toolchain simulation"
-else
-  echo "INFO iverilog not installed on this host; 1000-upset campaign executed with the pure-Rust structural TMR gate-IR simulator (same gate semantics as emitted Verilog)"
+
+# Real Icarus Verilog simulation of the emitted TMR netlist under 1000
+# single-lane forced-wire upsets. No fallback: iverilog is required.
+IV="${IVERILOG:-}"
+if [ -z "$IV" ]; then
+  if [ -x "$ROOT/.tools/iverilog/bin/iverilog" ]; then
+    IV="$ROOT/.tools/iverilog/bin/iverilog"
+  elif command -v iverilog >/dev/null 2>&1; then
+    IV="$(command -v iverilog)"
+  else
+    fail "iverilog not found; run 'make iverilog' or set IVERILOG"
+  fi
 fi
-echo "PASS TMR/SEU: 3x replicated cones, majority voters, scrub flags, 1000/1000 single-lane SEUs corrected (0 extra cycles, 0 SDC), 64/64 MBUs flagged E_WITNESS_TAMPER with exact checkpoint rollback"
+VV="${VVP:-$(dirname "$IV")/vvp}"
+[ -x "$IV" ] || fail "iverilog not executable: $IV"
+[ -x "$VV" ] || fail "vvp not executable: $VV"
+IV_VER_FULL="$("$IV" -V 2>&1 || true)"
+IV_VER="${IV_VER_FULL%%$'\n'*}"
+TB="$ART/verilog/tb_cft_tmr.v"
+VVP_OUT="$ART/verilog/tb_cft_tmr.vvp"
+./build/tmr_tb "$ART/verilog/scrambler_unitary.net.json" cft_scramble \
+  examples/scrambler_unitary_cft_scramble.vec "$TB" 1000 0x4E41534152455631 \
+  > "$ART/logs/tmr_tb_gen.log" || { cat "$ART/logs/tmr_tb_gen.log" >&2; fail "TMR testbench generation failed"; }
+assert_line "$ART/logs/tmr_tb_gen.log" "tmr_tb_upsets 1000"
+expected_scrub="$(awk '/^tmr_tb_expected_scrub_flags /{print $2}' "$ART/logs/tmr_tb_gen.log")"
+"$IV" -g2012 -o "$VVP_OUT" "$ART/verilog/scrambler_unitary_cft_scramble_tmr.v" "$TB" \
+  > "$ART/logs/iverilog_tmr_compile.log" 2>&1 \
+  || { cat "$ART/logs/iverilog_tmr_compile.log" >&2; fail "iverilog compile failed for TMR netlist"; }
+"$VV" "$VVP_OUT" > "$ART/logs/iverilog_tmr.log" 2>&1 \
+  || { cat "$ART/logs/iverilog_tmr.log" >&2; fail "iverilog TMR simulation failed"; }
+assert_line "$ART/logs/iverilog_tmr.log" "IVERILOG_TMR upsets=1000 errors=0 scrub_flags=$expected_scrub baseline_ok=1"
+echo "iverilog_engine $IV_VER" >> "$log"
+echo "iverilog_tmr_netlist scrambler_unitary_cft_scramble_tmr.v" >> "$log"
+echo "iverilog_tmr_function cft_scramble" >> "$log"
+echo "iverilog_tmr_upsets 1000" >> "$log"
+echo "iverilog_tmr_errors 0" >> "$log"
+echo "iverilog_tmr_sdc 0" >> "$log"
+echo "iverilog_tmr_baseline_ok 1" >> "$log"
+echo "iverilog_tmr_scrub_flags $expected_scrub" >> "$log"
+echo "iverilog_tmr_correction_latency_cycles 0" >> "$log"
+echo "iverilog_tmr_compile_ok 1" >> "$log"
+assert_line "$log" "iverilog_tmr_errors 0"
+assert_line "$log" "iverilog_tmr_baseline_ok 1"
+assert_line "$log" "iverilog_tmr_sdc 0"
+assert_line "$log" "iverilog_tmr_correction_latency_cycles 0"
+echo "PASS iverilog TMR simulation: $IV_VER, 1000/1000 forced single-wire upsets masked by majority voters in 0 cycles, baseline_ok=1, scrub_flags=$expected_scrub, SDC=0"
+echo "PASS TMR/SEU: 3x replicated cones, majority voters, scrub flags, 1000/1000 single-lane SEUs corrected in gate-IR and iverilog (0 extra cycles, 0 SDC), 64/64 MBUs flagged E_WITNESS_TAMPER with exact checkpoint rollback"
 echo "== Gate 7 PASS =="

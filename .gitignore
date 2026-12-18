@@ -1,6 +1,7 @@
 /build/
 /artifacts/
 /coyote_out/
+/.tools/
 /tools/ane_hologram/target/
 /tools/verilog_export/target/
 *.o

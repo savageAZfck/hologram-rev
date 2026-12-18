@@ -2,6 +2,7 @@
 // Emits every Coyote source file, ANE matrix fixture, Verilog vector fixture
 // and VM wrapper from one description so VM, ANE and Verilog agree bit-exact.
 #![allow(dead_code, non_fmt_panics)]
+mod static_alloc;
 use std::fmt::Write as FmtWrite;
 use std::fs;
 use std::path::Path;

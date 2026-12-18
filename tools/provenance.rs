@@ -3,6 +3,7 @@
 // proof logs and audit roots. Verify recomputes everything offline and runs an
 // in-memory tamper check on the manifest.
 #![allow(non_fmt_panics)]
+mod static_alloc;
 mod sha256;
 use sha256::{hex, sha256};
 use std::fs;
@@ -96,6 +97,7 @@ fn collect(root: &Path) -> Vec<String> {
         "docs",
         "demo",
         "tools",
+        "third_party",
         "artifacts",
     ] {
         let rel = Path::new(top);

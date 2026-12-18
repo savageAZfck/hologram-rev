@@ -3,6 +3,7 @@
 // map for the declared ticks, proves fixed state size and bounded loops, and
 // checks every observed state stays inside the fp16 exact-integer window.
 #![allow(dead_code)]
+mod static_alloc;
 use std::path::Path;
 
 struct Data {

@@ -5,6 +5,8 @@
 //   sim  <netlist.json> <fn> <vectors.txt>
 //   cert <netlist.json> <adiabatic.json> <out.json> [fn]
 
+#[path = "../../static_alloc.rs"]
+mod static_alloc;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::Path;

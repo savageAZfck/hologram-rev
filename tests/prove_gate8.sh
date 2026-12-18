@@ -4,6 +4,7 @@ echo "== Gate 8: CCSDS + NASA-STD-7009A Bundle =="
 bash tests/prove_static_bounds.sh
 bash tests/prove_fault_injection.sh
 bash tests/prove_ccsds.sh
+bash tests/prove_zero_alloc.sh
 
 # Gate 8 can be invoked standalone; make sure Gate 6 receipts exist.
 if [ ! -s "$ART/logs/prove_verilog.out" ] || [ ! -s "$ART/certs/scrambler_unitary_energy_cert.json" ]; then
@@ -55,9 +56,11 @@ bash tests/prove_provenance.sh
 
 assert_has "$ART/logs/verify_audit.log" "PASS verify_audit:"
 assert_line "$ART/logs/provenance_build.log" "provenance_built 1"
+assert_line "$ART/logs/zero_alloc.log" "zero_alloc_binaries_ok 1"
+assert_line "$ART/logs/zero_alloc.log" "zero_alloc_binaries 12"
 crc_ok="$(awk '/^ccsds_crc16_ccitt_ok /{print $2}' "$ART/logs/ccsds_verify.log")"
 zero_syms="$(grep -c '^zero_alloc_symbols 0' "$ART/logs/ccsds_verify.log" || true)"
 [ "$crc_ok" = "17" ] || fail "CCSDS CRC count != 17"
 [ "$zero_syms" = "1" ] || fail "zero_alloc_symbols 0 missing"
-echo "PASS Gate 8 bundle: CCSDS 17/17 CRC-16-CCITT, no_std zero-alloc symbols=0, SHA256SUMS audit verified, offline provenance root anchored, traceability linked"
+echo "PASS Gate 8 bundle: CCSDS 17/17 CRC-16-CCITT, 12/12 flight host binaries zero undefined allocator symbols + no_std zero-alloc core, SHA256SUMS audit verified, offline provenance root anchored, traceability linked"
 echo "== Gate 8 PASS =="

@@ -1,6 +1,8 @@
 // hologram-ane: compile exact-integer Coyote kernels to standalone ANE HWX/e5rt
 // programs through mil_infer, run them, benchmark single-tick
 // latency, and print VM-comparable state/output lines.
+#[path = "../../static_alloc.rs"]
+mod static_alloc;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

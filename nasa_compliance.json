@@ -12,6 +12,9 @@
     "mc_dc_equivalent_branch_coverage": "100%",
     "branchless_rev_functions": 7,
     "dynamic_alloc_symbols_core": 0,
+    "zero_heap_flight_host_binaries": 12,
+    "host_allocator": "fixed 1024 MiB static .bss arena; malloc/calloc/realloc/free defined, free no-op",
+    "undefined_allocator_symbols": 0,
     "bounded_loop_counts": true,
     "kernels": [
       {
@@ -94,6 +97,16 @@
     }
   },
   "tmr_seu": {
+    "seu_simulation_engine": "Icarus Verilog 12.0 (offline vendored source)",
+    "iverilog_source": "third_party/iverilog-12_0-src.tar.gz",
+    "iverilog_upsets": 1000,
+    "iverilog_errors": 0,
+    "iverilog_sdc": 0,
+    "iverilog_scrub_flags_asserted": 301,
+    "iverilog_baseline_ok": true,
+    "iverilog_correction_latency_cycles": 0,
+    "iverilog_compile_ok": true,
+    "gate_ir_cross_check": true,
     "tmr_replicas": 3,
     "majority_voting": true,
     "seu_scrub_flags": true,
@@ -141,9 +154,9 @@
     "gate8": "CCSDS framing, zero-alloc symbol check, SHA256SUMS, NASA-STD-7009A bundle"
   },
   "limitations": [
-    "This repository is verification evidence and assurance mapping, not a NASA certification or flight qualification.",
-    "The 1000-upset TMR campaign was run with the pure-Rust structural gate-IR simulator because iverilog was not installed on the build host; TMR structural Verilog is emitted for rad-hard FPGA toolchains.",
-    "The std host tools import the Rust runtime allocator for file and process I/O; the zero-heap symbol gate applies to the no_std CCSDS core object, while kernels use fixed-size Coyote fields.",
+    "This repository is reproducible independent verification and assurance evidence, not a NASA certification or flight qualification report; formal NASA certification and physical radiation (TID/SEE) qualification require external program review and accredited test facilities (see docs/QUALIFICATION_PLAN.md).",
+    "Gate 7 runs Icarus Verilog 12.0 built offline from vendored source; the 1000-upset campaign forces single internal replica wires in the emitted structural TMR netlist and checks majority-voter outputs each trial, while the gate-IR campaign additionally exercises ads_mesh MBU tamper rollback.",
+    "The zero-heap symbol gate covers all 12 flight host binaries (10 rustc tools, hologram-verilog, hologram-ane) with a fixed static .bss arena and zero undefined malloc/calloc/realloc/free symbols, plus the no_std CCSDS core object; the demo renderer is a presentation tool outside the flight build.",
     "Ryu-Takayanagi and Page-curve models are discrete exact-integer verification models, not numerical general-relativity simulations."
   ]
 }

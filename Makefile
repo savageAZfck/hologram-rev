@@ -12,30 +12,34 @@ DEMO_4K := demo/hologram_rev_showcase_4k60.mp4
 DEMO_1080 := demo/hologram_rev_showcase.mp4
 VERILOG := tools/verilog_export/target/release/hologram-verilog
 
-.PHONY: all build gen fonts demo demo_1080 demo_hq prove flight-gates audit tmr-verilog \
+.PHONY: all build gen fonts demo demo_1080 demo_hq prove flight-gates audit tmr-verilog iverilog \
         prove_ads_cft prove_page_curve prove_scrambler_unitary prove_ads_mesh \
         prove_ane_latency prove_verilog prove_tmr_seu prove_gate8 prove_hologram \
         prove_static_bounds prove_fault_injection prove_ccsds prove_provenance prove_traceability \
-        prove_demo prove_demo_hq update_receipts audit_bundle verify_audit clean
+        prove_demo prove_demo_hq update_receipts audit_bundle verify_audit prove_zero_alloc clean
 
 all: prove
 
 build:
 	mkdir -p build artifacts/ane artifacts/verilog artifacts/logs artifacts/certs artifacts/ccsds
-	rustc -O tools/gen_hologram.rs -o build/gen_hologram
-	rustc -O tools/hologram_witness.rs -o build/hologram_witness
-	rustc -O tools/static_bounds.rs -o build/static_bounds
-	rustc -O tools/fault_gate.rs -o build/fault_gate
-	rustc -O tools/provenance.rs -o build/provenance
-	rustc -O tools/trace_gate.rs -o build/trace_gate
-	rustc -O tools/json_check.rs -o build/json_check
-	rustc -O tools/ccsds_frame.rs -o build/ccsds_frame
+	rustc -O -C panic=abort tools/gen_hologram.rs -o build/gen_hologram
+	rustc -O -C panic=abort tools/hologram_witness.rs -o build/hologram_witness
+	rustc -O -C panic=abort tools/static_bounds.rs -o build/static_bounds
+	rustc -O -C panic=abort tools/fault_gate.rs -o build/fault_gate
+	rustc -O -C panic=abort tools/provenance.rs -o build/provenance
+	rustc -O -C panic=abort tools/trace_gate.rs -o build/trace_gate
+	rustc -O -C panic=abort tools/json_check.rs -o build/json_check
+	rustc -O -C panic=abort tools/ccsds_frame.rs -o build/ccsds_frame
 	rustc --crate-type lib --emit=obj -C panic=abort -O tools/ccsds_core_nostd.rs -o build/ccsds_core_nostd.o
-	rustc -O tests/inject_seu.rs -o build/inject_seu
+	rustc -O -C panic=abort tests/inject_seu.rs -o build/inject_seu
+	rustc -O -C panic=abort tools/tmr_tb.rs -o build/tmr_tb
 	rustc -O --edition 2021 demo/render_hq.rs -o build/render_hq
 	cd tools/ane_hologram && cargo build --release --offline
 	cd tools/verilog_export && cargo build --release --offline
-	chmod +x tests/*.sh
+	chmod +x tests/*.sh tools/build_iverilog.sh
+
+iverilog:
+	bash tools/build_iverilog.sh
 
 gen: build
 	./build/gen_hologram "$(ROOT)" > /dev/null
@@ -115,6 +119,9 @@ prove_tmr_seu: build tmr-verilog
 
 prove_gate8: build
 	COYOTE="$(COYOTE)" bash tests/prove_gate8.sh
+
+prove_zero_alloc: build
+	bash tests/prove_zero_alloc.sh
 
 prove_demo: build
 	COYOTE="$(COYOTE)" bash tests/prove_demo.sh

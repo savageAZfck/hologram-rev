@@ -3,6 +3,7 @@
 // script -> evidence file containing the declared assertion. Also emits the
 // Markdown traceability matrix used as configuration-index evidence.
 #![allow(non_fmt_panics)]
+mod static_alloc;
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;

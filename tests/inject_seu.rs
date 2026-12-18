@@ -4,6 +4,8 @@
 // 2. Injects multi-bit upsets into ads_mesh state and confirms SHA-256 witness
 //    tamper detection plus exact rollback to the attested checkpoint.
 #![allow(non_fmt_panics)]
+#[path = "../tools/static_alloc.rs"]
+mod static_alloc;
 #[path = "../tools/sha256.rs"]
 mod sha256;
 use sha256::{hex, sha256};
@@ -350,10 +352,13 @@ fn tmr_campaign(net: &str, vec_path: &str, func_name: &str, upsets: usize, seed:
     let mut corrected = 0usize;
     let mut sdc = 0usize;
     let mut scrub_seen = 0usize;
+    let mut cur = [base_in.clone(), base_in.clone(), base_in.clone()];
     for _ in 0..upsets {
         let fg = (rng_next(&mut rng) as usize) % f.gates.len();
         let rr = (rng_next(&mut rng) as usize) % 3;
-        let mut cur = [base_in.clone(), base_in.clone(), base_in.clone()];
+        for r in 0..3 {
+            cur[r].copy_from_slice(&base_in);
+        }
         for (gi, g) in f.gates.iter().enumerate() {
             for r in 0..3 {
                 apply(g, &mut cur[r]);
