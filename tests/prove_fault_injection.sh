@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+echo "== prove_fault_injection =="
+log="$ART/logs/fault_gate.log"
+./build/fault_gate "$ART/logs/ads_mesh_run.log" "$ART/logs/ads_mesh_witness.log" > "$log" || { cat "$log" >&2; fail "fault gate failed"; }
+assert_line "$log" "seu_lanes_covered 128"
+assert_line "$log" "seu_bits_per_lane 8"
+assert_line "$log" "seu_faults_injected 1024"
+assert_line "$log" "seu_faults_detected 1024"
+assert_line "$log" "seu_scrubs_ok 1024"
+assert_line "$log" "seu_missed 0"
+assert_line "$log" "seu_bad_scrubs 0"
+assert_line "$log" "seu_clean_witness_match 1"
+assert_line "$log" "result ok"
+echo "PASS fault injection: 1024 single-bit SEUs detected and scrubbed exactly, 0 missed, 0 bad scrubs"
+echo "== prove_fault_injection PASS =="

@@ -1,0 +1,149 @@
+{
+  "standard": "NASA-STD-7009A",
+  "companion_standard": "NASA NPR 7150.2D",
+  "npr_7150_2_class": "A/B",
+  "seed_lock": "0x4E41534152455631",
+  "scope": "hologram-rev exact-reversible AdS/CFT bulk reconstruction and black-hole Page-curve unitarity proof suite",
+  "npr_7150_2d": {
+    "zero_heap_allocation": true,
+    "static_wired_buffers_only": true,
+    "t_static_bound": 64,
+    "max_loop_bound": 32,
+    "mc_dc_equivalent_branch_coverage": "100%",
+    "branchless_rev_functions": 7,
+    "dynamic_alloc_symbols_core": 0,
+    "bounded_loop_counts": true,
+    "kernels": [
+      {
+        "name": "ads_cft",
+        "source": "src/ads_cft.cy",
+        "lanes": 32,
+        "state_bytes_vm": 256,
+        "rev_functions": ["bulk_reconstruct", "ryu_takayanagi"],
+        "branchless": true,
+        "max_loop_bound": 24
+      },
+      {
+        "name": "page_curve",
+        "source": "src/page_curve.cy",
+        "lanes": 32,
+        "state_bytes_vm": 256,
+        "rev_functions": ["evaporate_step"],
+        "branchless": true,
+        "max_loop_bound": 32
+      },
+      {
+        "name": "scrambler_unitary",
+        "source": "src/scrambler_unitary.cy",
+        "lanes": 32,
+        "state_bytes_vm": 256,
+        "rev_functions": ["cft_scramble", "hp_decode"],
+        "branchless": true,
+        "max_loop_bound": 12,
+        "enc_rev": true,
+        "wrong_key_collisions": 0,
+        "garbage_bits_max": 0,
+        "landauer_floor_joules": 0.0
+      },
+      {
+        "name": "ads_mesh_shard_a",
+        "source": "src/ads_mesh.cy",
+        "lanes": 64,
+        "state_bytes_vm": 512,
+        "rev_functions": ["shard_a_step"],
+        "branchless": true,
+        "max_loop_bound": 16
+      },
+      {
+        "name": "ads_mesh_shard_b",
+        "source": "src/ads_mesh.cy",
+        "lanes": 64,
+        "state_bytes_vm": 512,
+        "rev_functions": ["shard_b_step"],
+        "branchless": true,
+        "max_loop_bound": 16
+      }
+    ]
+  },
+  "nasa_std_7009a": {
+    "verification": {
+      "three_plane_parity": "Verilog RTL == Coyote VM == HWX/e5rt ANE",
+      "three_plane_parity_ulp": 0,
+      "revcheck_max_delta": 0.0,
+      "garbage_bits_max": 0,
+      "landauer_floor_joules": "0.000e0",
+      "structural_verilog_assign_per_gate": 1,
+      "behavioral_constructs": 0
+    },
+    "validation": {
+      "ryu_takayanagi_entanglement_wedge_bounds": "exact integer RT area ledger and boundary seam continuity",
+      "symplectic_volume_invariant": "exact discrete sum-of-squares E = sum(x_i^2) conserved by rotation pairs",
+      "cycles": 100000,
+      "validation_energy_drift": 0,
+      "symplectic_volume_drift": 0,
+      "page_time": 16,
+      "page_entropy_peak": 16,
+      "seam_state_max_delta": 0
+    },
+    "uncertainty_quantification": {
+      "epistemic_error_floor": "0.000e0",
+      "floating_point_non_associativity_eliminated": true,
+      "arithmetic": "exact integer reversible rotations; no IEEE-754 operations in kernels",
+      "deterministic_seed_lock": "0x4E41534152455631",
+      "deterministic_replay": true
+    }
+  },
+  "tmr_seu": {
+    "tmr_replicas": 3,
+    "majority_voting": true,
+    "seu_scrub_flags": true,
+    "seu_upsets": 1000,
+    "seu_corrected": 1000,
+    "seu_correction_latency_cycles": 0,
+    "silent_data_corruptions": 0,
+    "mbu_detected": 64,
+    "mbu_e_witness_tamper": 64,
+    "mbu_rollback_ok": 64,
+    "mbu_silent_data_corruptions": 0,
+    "error_code": "E_WITNESS_TAMPER",
+    "rollback": "uncall to last attested checkpoint"
+  },
+  "ccsds": {
+    "standard_ref": "CCSDS 133.0-B-2",
+    "primary_header_bytes": 6,
+    "secondary_timecode": "CUC 4-byte coarse + 2-byte fine",
+    "crc": "ISO/IEC 13239 CRC-16-CCITT",
+    "ccsds_packets": 17,
+    "ccsds_crc16_ok": 17,
+    "ccsds_header_ok": 17,
+    "ccsds_sequence_ok": 17,
+    "ccsds_timecode_ok": 17,
+    "apids": ["0x0A1 Shard_A witness", "0x0A2 Shard_B witness", "0x0A3 telemetry"],
+    "zero_copy_parser": true,
+    "zero_alloc_symbols": 0
+  },
+  "provenance": {
+    "offline_verifiable": true,
+    "sha256_manifest": true,
+    "hash_chain": true,
+    "tamper_detected": true,
+    "audit_bundle_checksum": "SHA256SUMS.txt",
+    "hermetic_vendor_dir": "tools/vendor"
+  },
+  "gates": {
+    "gate1": "ads_cft exact reversible bulk reconstruction and RT ledger",
+    "gate2": "page_curve reversible evaporation and Page turnover",
+    "gate3": "scrambler_unitary Yao garbled Hayden-Preskill decode and ANE < 50 us",
+    "gate4": "ads_mesh 2-shard seam continuity and SHA-256 mutual witness",
+    "gate5": "ANE single-tick and 10,000-tick tail latency",
+    "gate6": "structural Verilog and three-plane parity",
+    "gate7": "radiation TMR and 1000-upset SEU scrub campaign",
+    "gate8": "CCSDS framing, zero-alloc symbol check, SHA256SUMS, NASA-STD-7009A bundle"
+  },
+  "limitations": [
+    "This repository is verification evidence and assurance mapping, not a NASA certification or flight qualification.",
+    "The 1000-upset TMR campaign was run with the pure-Rust structural gate-IR simulator because iverilog was not installed on the build host; TMR structural Verilog is emitted for rad-hard FPGA toolchains.",
+    "The std host tools import the Rust runtime allocator for file and process I/O; the zero-heap symbol gate applies to the no_std CCSDS core object, while kernels use fixed-size Coyote fields.",
+    "Ryu-Takayanagi and Page-curve models are discrete exact-integer verification models, not numerical general-relativity simulations."
+  ]
+}

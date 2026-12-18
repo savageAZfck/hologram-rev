@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+echo "== prove_provenance =="
+rm -rf "$ART/provenance"
+./build/provenance build "$ROOT" "$ART/provenance" > "$ART/logs/provenance_build.log" || fail "provenance build failed"
+./build/provenance verify "$ROOT" "$ART/provenance" > "$ART/logs/provenance.log" || { cat "$ART/logs/provenance.log" >&2; fail "provenance verify failed"; }
+log="$ART/logs/provenance.log"
+assert_line "$log" "provenance_manifest_ok 1"
+assert_line "$log" "provenance_chain_ok 1"
+assert_line "$log" "provenance_root_ok 1"
+assert_line "$log" "provenance_offline_verify 1"
+assert_line "$log" "tamper_detected 1"
+assert_line "$log" "result ok"
+files="$(awk '/^provenance_files /{print $2}' "$log")"
+root_hex="$(awk '/^provenance_root /{print $2}' "$log")"
+echo "PASS offline provenance: files=$files chain_blocks=$files root=$root_hex tamper_detected=1"
+echo "== prove_provenance PASS =="

@@ -1,0 +1,7 @@
+{
+  "git": {
+    "sha1": "20f097fb34969cd577342a4d7996fbf5464998c8",
+    "dirty": true
+  },
+  "path_in_vcs": "crates/mil_infer"
+}
