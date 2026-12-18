@@ -13,9 +13,12 @@ Flight-grade additions:
 - `docs/TRACEABILITY.md`: machine-checked bidirectional requirements matrix (`requirements.tsv`).
 - `tools/static_bounds.rs`: fixed lanes, no dynamic allocation, loop bound `T <= 64`, branchless reversible paths (100% MC/DC-equivalent), 100,000-cycle exact invariant validation, deterministic seed lock `0x4E41534152455631`.
 - `tools/verilog_export ... --tmr`: triplicate structural cones, majority voters, `tmr_scrub_flag` for radiation-hardened FPGA flows.
+- `tools/tmr_tb.rs` + `tools/build_iverilog.sh`: Icarus Verilog 12.0 Gate 7 testbench (1,000 forced-wire upsets, baseline and scrub-flag checks) and offline build from vendored `third_party/iverilog-12_0-src.tar.gz`.
 - `tests/inject_seu.rs`: 1,000 single-lane SEU campaign (0 SDC, 0 extra cycles) and `ads_mesh` MBU `E_WITNESS_TAMPER` + checkpoint rollback.
+- `tools/static_alloc.rs` + `tests/prove_zero_alloc.sh`: fixed 1024 MiB static `.bss` arena for all 12 flight host binaries; zero undefined allocator symbols in them and the no_std CCSDS core.
 - `tools/ccsds_core.rs` / `tools/ccsds_frame.rs`: CCSDS 133.0-B-2 Space Packet framing with 6-byte Primary Header, 6-byte CUC timecode, APID/sequence/tick fields, ISO/IEC 13239 CRC-16-CCITT, zero-copy no_std parser core.
-- `tools/provenance.rs`: offline SHA-256 manifest + hash chain with tamper detection; `tools/vendor/` and `.cargo/config.toml` vendor Cargo crates for air-gapped IV&V builds.
+- `tools/provenance.rs`: offline SHA-256 manifest + hash chain with tamper detection; `tools/vendor/`, `third_party/`, and `.cargo/config.toml` support air-gapped IV&V builds.
+- `docs/QUALIFICATION_PLAN.md`: external certification, place-and-route, radiation test, and CCSDS integration steps that remain outside this repository's IV&V boundary.
 
 ## Build and prove
 
@@ -29,7 +32,7 @@ make flight-gates           # prove + tmr-verilog + iverilog Gate 7 + Gate 8
 make audit                  # receipts + provenance + traceability + SHA256SUMS audit
 ```
 
-Individual targets: `prove_ads_cft`, `prove_page_curve`, `prove_scrambler_unitary`, `prove_ads_mesh`, `prove_ane_latency`, `prove_verilog`, `prove_tmr_seu`, `prove_gate8`, `prove_static_bounds`, `prove_fault_injection`, `prove_ccsds`, `prove_provenance`, `prove_traceability`, `demo`, `demo_1080`, `audit_bundle`, `verify_audit`, `update_receipts`.
+Individual targets: `prove_ads_cft`, `prove_page_curve`, `prove_scrambler_unitary`, `prove_ads_mesh`, `prove_ane_latency`, `prove_verilog`, `tmr-verilog`, `prove_tmr_seu`, `prove_zero_alloc`, `prove_gate8`, `prove_static_bounds`, `prove_fault_injection`, `prove_ccsds`, `prove_provenance`, `prove_traceability`, `demo`, `demo_1080`, `demo_hq`, `audit_bundle`, `verify_audit`, `update_receipts`, `iverilog`.
 
 `make prove` runs `tests/prove_hologram.sh` (Gates 1-8, fail-closed) and updates the receipts block below from `artifacts/`.
 
